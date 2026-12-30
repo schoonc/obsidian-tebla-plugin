@@ -4,10 +4,10 @@
 
 # Similar config: https://github.com/BretFisher/node-docker-good-defaults/blob/de1bfbadc3f50ad402beb935ba621906f36acb5e/Dockerfile
 
-FROM node:20.18.2-slim AS base
+FROM node:24.22.3-slim AS base
 
 # Sometimes when debugging in a container, you need ps (process status), which is not available in the slim version. You can switch to this (image) for debugging.
-#FROM node:20.18.2 AS base
+#FROM node:24.22.3 AS base
 
 # Let's install the latest npm with fixed bugs.
 RUN npm i npm@latest -g

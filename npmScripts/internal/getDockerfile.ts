@@ -3,6 +3,7 @@ import { getManifest } from "./getManifest"
 /* To get the Node.js version that Obsidian is running on, you can execute process.versions.node in the inspector. */
 const OBSIDIAN_VERSION_TO_NODE_VERSION: Record<string,string> = {
     '1.9.12': '20.18.2',
+    '1.16.2': '24.22.3',
 }
 
 export const getDockerfile = (minAppVersion?: string) => {

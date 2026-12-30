@@ -1,4 +1,3 @@
-import { State as FsrsState } from 'ts-fsrs';
 import * as z from "zod";
 import { CURRENT_FILE_STRUCTURE_VERSION, OLDER_FILE_STRUCTURE_VERSIONS } from './constants';
 
@@ -8,29 +7,32 @@ export const FSRSStepUnitSchema = z.templateLiteral([ z.number(), FSRSTimeUnitSc
 
 export const FSRSStepsSchema = z.union([z.array(FSRSStepUnitSchema), z.array(FSRSStepUnitSchema).readonly()])
 
-/* See Card type from 'ts-fsrs' */
+/* See DefaultSchedulerCard type from 'ts-fsrs' */
 export const FSRSCardSchema = z.object({
-	due: z.date(),
+	dueAt: z.date(),
+	lastReviewAt: z.nullable(z.date()),
 	stability: z.number(),
+	stabilityFast: z.number(),
 	difficulty: z.number(),
-	elapsed_days: z.number(),
-	scheduled_days: z.number(),
-	learning_steps: z.number(),
+	learningStep: z.number(),
+	scheduledDays: z.number(),
 	reps: z.number(),
 	lapses: z.number(),
-	state: z.enum(FsrsState),
-	last_review: z.optional(z.date()),
+	/* See State from 'ts-fsrs': New, Learning, Review, Relearning */
+	state: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]),
+	/* See ScheduleStatus from 'ts-fsrs' */
+	scheduleStatus: z.enum(['new', 'learning', 'review']),
+	cardId: z.union([z.string(), z.number()]),
 })
 
-/* See FSRSParameters type from 'ts-fsrs' */
+/* See DefaultSchedulerOptions type from 'ts-fsrs' (weights are not persisted: FSRS-7 preset defaults are used) */
 export const FSRSParametersSchema = z.object({
-	request_retention: z.number(),
-	maximum_interval: z.number(),
-	w: z.union([z.array(z.number()), z.array(z.number()).readonly()]),
-	enable_fuzz: z.boolean(),
-	enable_short_term: z.boolean(),
-	learning_steps: FSRSStepsSchema,
-	relearning_steps: FSRSStepsSchema,
+	desiredRetention: z.number(),
+	maximumInterval: z.number(),
+	enableFuzz: z.boolean(),
+	enableShortTerm: z.boolean(),
+	learningSteps: FSRSStepsSchema,
+	relearningSteps: FSRSStepsSchema,
 })
 
 export const ItemIdSchema = z.uuidv4()

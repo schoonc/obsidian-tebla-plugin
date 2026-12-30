@@ -1,6 +1,6 @@
 import autoBind from 'auto-bind';
 import EventEmitter from 'eventemitter3';
-import { createEmptyCard, fsrs, FSRS, generatorParameters, type Grade } from 'ts-fsrs';
+import { DefaultScheduler, type Grade } from 'ts-fsrs';
 import { v4 as uuidv4 } from 'uuid';
 import { type Reactive, reactive, shallowReactive, toRaw, watch } from 'vue';
 import type { StateRepository, StoreEvents } from './interfaces';
@@ -16,13 +16,26 @@ const gradeNumToGradeText = {
     4: 'Easy'
 }
 
+/* Explicit type argument: ReturnType of the generic DefaultScheduler does not instantiate Version */
+const createScheduler = (fsrsParams: StoreRawState['fsrsParams']) => {
+    return DefaultScheduler<'FSRS-7'>({
+        desiredRetention: fsrsParams.desiredRetention,
+        maximumInterval: fsrsParams.maximumInterval,
+        enableFuzz: fsrsParams.enableFuzz,
+        enableShortTerm: fsrsParams.enableShortTerm,
+        learningSteps: fsrsParams.learningSteps,
+        relearningSteps: fsrsParams.relearningSteps,
+    });
+}
+type Scheduler = Awaited<ReturnType<typeof createScheduler>>
+
 export class Store extends EventEmitter<StoreEvents> {
 	gradeNumToGradeText = gradeNumToGradeText
 	state: StoreReactiveState
 	stateRepository: StateRepository
 	curDate: Date
 	curDateUpdaterIntervalId: ReturnType<typeof setInterval> | null
-	fsrsInstance: FSRS
+	schedulerPromise: Promise<Scheduler>
 	initCalled: boolean
 	destroyCalled: boolean
 	unwatchState: (() => void) | null
@@ -32,9 +45,7 @@ export class Store extends EventEmitter<StoreEvents> {
 		this.stateRepository = stateRepository
 		this.curDate = new Date()
 		this.curDateUpdaterIntervalId = null
-        /* https://github.com/open-spaced-repetition/py-fsrs?tab=readme-ov-file#explanation-of-parameters */
-        const params = generatorParameters(state.fsrsParams);
-        this.fsrsInstance = fsrs(params);
+		this.schedulerPromise = createScheduler(state.fsrsParams)
 		this.initCalled = false
 		this.destroyCalled = false
 		this.unwatchState = null
@@ -76,10 +87,14 @@ export class Store extends EventEmitter<StoreEvents> {
 		this.state = reactive(state)
 		this.unwatchState = this.watchState()
 	}
+	/* Pushes the current state to the repository without waiting for a change, like the state watcher does */
+	flush () {
+		this.stateRepository.giveState(toRaw(this.state))
+	}
 	sort (by: SortKey) {
 		this.state.items.sort((a, b) => {
 			if (by === 'due') {
-				return a.card.due.getTime() - b.card.due.getTime()
+				return a.card.dueAt.getTime() - b.card.dueAt.getTime()
 			} else if (by === 'difficulty') {
 				return b.card.difficulty - a.card.difficulty
 			} else if (by === 'stability') {
@@ -89,14 +104,15 @@ export class Store extends EventEmitter<StoreEvents> {
 			}
 		})
 	}
-	addItem (question: string, answer: string) {
+	async addItem (question: string, answer: string) {
 		const itemId = uuidv4()
 		this.curDate = new Date()
+		const scheduler = await this.schedulerPromise
 		this.state.items.unshift({
 			itemId,
 			question,
 			answer,
-			card: createEmptyCard(this.curDate)
+			card: scheduler.newCard({ cardId: itemId, now: this.curDate })
 		})
 		this.state.mainContentItemsOrder.push(itemId)
 	}
@@ -123,15 +139,15 @@ export class Store extends EventEmitter<StoreEvents> {
 		const mainContentItemIndex = this.state.mainContentItemsOrder.findIndex((mainContentItem) => mainContentItem === itemId)
 		this.state.mainContentItemsOrder.splice(mainContentItemIndex, 1)
 	}
-	gradeItem (itemId: string, grade: Grade) {
+	async gradeItem (itemId: string, grade: Grade) {
 		const item = this.getItem(itemId)
 		if (!item) {
 			this.emit('noItem')
 			return
 		}
 		const now = new Date()
-		const recordLog = this.fsrsInstance.repeat(item.card, now)
-		const recordLogItem = recordLog[grade]
-		item.card = recordLogItem.card
+		const scheduler = await this.schedulerPromise
+		const result = scheduler.review({ card: item.card, grade, now })
+		item.card = result.card
 	}
 }

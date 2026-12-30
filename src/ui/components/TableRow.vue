@@ -8,8 +8,8 @@
             </div>
         </td>
         <td dir="auto" :class="$style['due-td']">
-            <div title="Review date" :class="dueClass">{{ item.card.due.toLocaleString() }}</div>
-            <div v-if="item.card.last_review" title="Last review date" :class="$style['last-review']">{{ item.card.last_review.toLocaleString() }}</div>
+            <div title="Review date" :class="dueClass">{{ item.card.dueAt.toLocaleString() }}</div>
+            <div v-if="item.card.lastReviewAt" title="Last review date" :class="$style['last-review']">{{ item.card.lastReviewAt.toLocaleString() }}</div>
         </td>
         <td dir="auto" :class="$style['stability-td']">{{ item.card.stability }}</td>
         <td dir="auto" :class="$style['difficulty-td']">{{ item.card.difficulty }}</td>
@@ -36,7 +36,7 @@ const props = defineProps({
 })
 const $style = useCssModule()
 const dueClass = computed(() => {
-    const dueTime = props.item.card.due.getTime()
+    const dueTime = props.item.card.dueAt.getTime()
     const curDateTime = store.curDate.getTime()
     const hour = 60 * 60 * 1000
     return {

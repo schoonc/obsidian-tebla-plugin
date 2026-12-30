@@ -2,7 +2,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import { Store } from '../store'
 import type { StoreRawState } from '../schemaTypes'
 import type { StateRepository } from '../interfaces'
-import { createEmptyCard, type Grade } from 'ts-fsrs'
+import { type Grade } from 'ts-fsrs'
 
 vi.mock('vue', () => ({
   reactive: (obj: any) => obj,
@@ -14,6 +14,21 @@ vi.mock('vue', () => ({
 vi.mock('uuid', () => ({
   v4: () => 'test-uuid'
 }))
+
+const createTestCard = (): StoreRawState['items'][number]['card'] => ({
+  dueAt: new Date('2024-01-01T00:00:00Z'),
+  lastReviewAt: null,
+  stability: 0,
+  stabilityFast: 0,
+  difficulty: 0,
+  learningStep: 0,
+  scheduledDays: 0,
+  reps: 0,
+  lapses: 0,
+  state: 0,
+  scheduleStatus: 'new',
+  cardId: 'test-card-id'
+})
 
 describe('Store', () => {
   let store: Store
@@ -52,7 +67,7 @@ describe('Store', () => {
       expect(store.curDate).toBeInstanceOf(Date)
       expect(store.initCalled).toBe(false)
       expect(store.destroyCalled).toBe(false)
-      expect(store.fsrsInstance).toBeDefined()
+      expect(store.schedulerPromise).toBeInstanceOf(Promise)
     })
   })
 
@@ -117,7 +132,7 @@ describe('Store', () => {
           itemId: 'item1',
           question: 'Test question',
           answer: 'Test answer',
-          card: createEmptyCard()
+          card: createTestCard()
         }],
         fsrsParams: {} as any
       }
@@ -130,8 +145,8 @@ describe('Store', () => {
   })
 
   describe('addItem', () => {
-    test('adds new item to state', () => {
-      store.addItem('Question 1', 'Answer 1')
+    test('adds new item to state', async () => {
+      await store.addItem('Question 1', 'Answer 1')
 
       expect(store.state.items).toHaveLength(1)
       expect(store.state.items[0]).toMatchObject({
@@ -143,15 +158,15 @@ describe('Store', () => {
       expect(store.state.mainContentItemsOrder).toContain('test-uuid')
     })
 
-    test('adds item at the beginning of items array', () => {
+    test('adds item at the beginning of items array', async () => {
       store.state.items = [{
         itemId: 'existing',
         question: 'Existing',
         answer: 'Existing',
-        card: createEmptyCard()
+        card: createTestCard()
       }]
 
-      store.addItem('New', 'New')
+      await store.addItem('New', 'New')
 
       expect(store.state.items[0].itemId).toBe('test-uuid')
       expect(store.state.items[1].itemId).toBe('existing')
@@ -164,7 +179,7 @@ describe('Store', () => {
         itemId: 'test-id',
         question: 'Old question',
         answer: 'Old answer',
-        card: createEmptyCard()
+        card: createTestCard()
       }]
     })
 
@@ -192,7 +207,7 @@ describe('Store', () => {
         itemId: 'test-id',
         question: 'Question',
         answer: 'Answer',
-        card: createEmptyCard()
+        card: createTestCard()
       }
       store.state.items = [item]
 
@@ -213,7 +228,7 @@ describe('Store', () => {
         itemId: 'test-id',
         question: 'Question',
         answer: 'Answer',
-        card: createEmptyCard()
+        card: createTestCard()
       }]
       store.state.mainContentItemsOrder = ['test-id']
     })
@@ -238,38 +253,26 @@ describe('Store', () => {
 
   describe('gradeItem', () => {
     beforeEach(() => {
-      const mockCard = {
-        ...createEmptyCard(),
-        due: new Date('2024-01-01'),
-        stability: 2.5,
-        difficulty: 0.3,
-        elapsed_days: 0,
-        scheduled_days: 1,
-        reps: 0,
-        lapses: 0,
-        state: 0 as const,
-        last_review: undefined
-      }
       store.state.items = [{
         itemId: 'test-id',
         question: 'Question',
         answer: 'Answer',
-        card: mockCard
+        card: createTestCard()
       }]
     })
 
-    test('grades existing item', () => {
+    test('grades existing item', async () => {
       const initialCard = { ...store.state.items[0].card }
-      store.gradeItem('test-id', 3 as Grade)
+      await store.gradeItem('test-id', 3 as Grade)
 
       expect(store.state.items[0].card).not.toEqual(initialCard)
     })
 
-    test('emits noItem event when item not found', () => {
+    test('emits noItem event when item not found', async () => {
       const noItemHandler = vi.fn()
       store.on('noItem', noItemHandler)
 
-      store.gradeItem('non-existent', 3 as Grade)
+      await store.gradeItem('non-existent', 3 as Grade)
 
       expect(noItemHandler).toHaveBeenCalled()
     })
@@ -282,19 +285,19 @@ describe('Store', () => {
           itemId: 'id1',
           question: 'Q1',
           answer: 'A1',
-          card: { ...createEmptyCard(), due: new Date('2024-01-03') }
+          card: { ...createTestCard(), dueAt: new Date('2024-01-03') }
         },
         {
           itemId: 'id2',
           question: 'Q2',
           answer: 'A2',
-          card: { ...createEmptyCard(), due: new Date('2024-01-01') }
+          card: { ...createTestCard(), dueAt: new Date('2024-01-01') }
         },
         {
           itemId: 'id3',
           question: 'Q3',
           answer: 'A3',
-          card: { ...createEmptyCard(), due: new Date('2024-01-02') }
+          card: { ...createTestCard(), dueAt: new Date('2024-01-02') }
         }
       ]
 

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { getTestData, getTestState } from '../../../tests/testData'
+import { getTestData, getTestState, getV1MigratedState, getV1TestData } from '../../../tests/testData'
 import { FileDataSource } from '../fileDataSource'
 import type { StoreRawState } from '../../domain/schemaTypes'
 
@@ -13,7 +13,14 @@ describe('FileDataSource', () => {
         dataSource = new FileDataSource()
     })
     test('converts markdown data to state object', () => {
-        expect(FileDataSource.dataToState(testData)).toEqual(testState)
+        expect(FileDataSource.dataToState(testData).state).toEqual(testState)
+    })
+    test('migrates v1 data to v2 state', () => {
+        expect(FileDataSource.dataToState(getV1TestData()).state).toEqual(getV1MigratedState())
+    })
+    test('reports migration only for older file structure versions', () => {
+        expect(FileDataSource.dataToState(testData).migrated).toBe(false)
+        expect(FileDataSource.dataToState(getV1TestData()).migrated).toBe(true)
     })
     test('converts state object to markdown data', () => {
         expect(FileDataSource.stateToData(testState)).toEqual(testData)

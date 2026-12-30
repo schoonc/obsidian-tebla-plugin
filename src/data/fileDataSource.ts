@@ -1,11 +1,13 @@
 import { EventEmitter } from "eventemitter3"
+import { migrateV1FileJsonToV2 } from "../domain/migration"
 import { StoreRawStateSchema } from "../domain/schema"
 import type { FileJson, FileJsonItem, StoreRawState } from "../domain/schemaTypes"
 import type { DataSource, DataSourceEvents } from "./interfaces"
 import { isIsoDateString } from "./misc"
 
 export class FileDataSource extends EventEmitter<DataSourceEvents> implements DataSource {
-    static dataToState(data: string): StoreRawState {
+    /* migrated: the data was in an older file structure version and has been migrated in memory */
+    static dataToState(data: string): { state: StoreRawState; migrated: boolean } {
         const match = data.match(/^---(.*?)^---.*?(## Question%%[^\r\n]+%%.*)?```json(.*?)```/sm)
         if (!match) {
             throw new Error()
@@ -30,9 +32,11 @@ export class FileDataSource extends EventEmitter<DataSourceEvents> implements Da
             }
         }
     
-        const fileJson: FileJson = JSON.parse(jsonText, (key, value) => {
+        const parsedJson = JSON.parse(jsonText, (key, value) => {
             return isIsoDateString(value) ? new Date(value) : value
         })
+        const migrated = parsedJson.version === 1
+        const fileJson: FileJson = migrated ? migrateV1FileJsonToV2(parsedJson) : parsedJson
     
         const storeRawState: StoreRawState = {
             ...fileJson,
@@ -49,10 +53,10 @@ export class FileDataSource extends EventEmitter<DataSourceEvents> implements Da
             })
         }
     
-        return StoreRawStateSchema.parse(storeRawState)
+        return { state: StoreRawStateSchema.parse(storeRawState), migrated }
     }
 	giveData (data: string): void {
-        const state = FileDataSource.dataToState(data)
+        const { state } = FileDataSource.dataToState(data)
         this.emit('state', state)
     }
 

@@ -55,6 +55,7 @@ export default defineConfig({
       output: {
         entryFileNames: 'main.js', /* obsidian requires a main.js file in the root of the plugin. */
         assetFileNames: 'styles.css', /* obsidian requires a styles.css file in the root of the plugin. */
+        inlineDynamicImports: true, /* obsidian loads the plugin as a single main.js and cannot resolve relative chunk imports (ts-fsrs 6 lazy-loads its models via dynamic import). */
       },
       external: [
         'obsidian', /* obsidian provides a dependency named obsidian in runtime, so you don't need to add it to the bundle. */

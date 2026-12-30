@@ -48,9 +48,10 @@ class TeblaViewCore {
 				return
 			}
 		} else {
+			const { state: loadedState, migrated } = FileDataSource.dataToState(data)
 			this.fileDataSource = new FileDataSource()
 			this.stateRepository = new StateRepositoryImpl(this.fileDataSource)
-			this.store = new Store(FileDataSource.dataToState(data), this.stateRepository)
+			this.store = new Store(loadedState, this.stateRepository)
 			this.store.on('noItem', () =>{
 				new Notice('Card not found.');
 			})
@@ -62,6 +63,10 @@ class TeblaViewCore {
         		this.teblaView.requestSave()
 			})
 			this.store.init()
+			if (migrated) {
+				/* rewrite the file in the current format right after opening */
+				this.store.flush()
+			}
 			this.vueApp = createApp({
 				setup: () => {
 					return () => {
