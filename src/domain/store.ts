@@ -7,7 +7,7 @@ import type { StateRepository, StoreEvents } from './interfaces';
 import type { StoreRawState } from './schemaTypes';
 
 type StoreReactiveState = Reactive<StoreRawState>
-type SortKey = 'due' | 'stability' | 'difficulty'
+type SortKey = 'due' | 'difficulty'
 
 const gradeNumToGradeText = {
     1: 'Again',
@@ -97,8 +97,6 @@ export class Store extends EventEmitter<StoreEvents> {
 				return a.card.dueAt.getTime() - b.card.dueAt.getTime()
 			} else if (by === 'difficulty') {
 				return b.card.difficulty - a.card.difficulty
-			} else if (by === 'stability') {
-				return a.card.stability - b.card.stability
 			} else {
 				throw new Error(`Programming error: an unexpected sort key "${by}"`)
 			}

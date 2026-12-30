@@ -11,7 +11,6 @@
             <div title="Review date" :class="dueClass">{{ item.card.dueAt.toLocaleString() }}</div>
             <div v-if="item.card.lastReviewAt" title="Last review date" :class="$style['last-review']">{{ item.card.lastReviewAt.toLocaleString() }}</div>
         </td>
-        <td dir="auto" :class="$style['stability-td']">{{ item.card.stability }}</td>
         <td dir="auto" :class="$style['difficulty-td']">{{ item.card.difficulty }}</td>
         <td :class="$style['actions-td']">
             <div :class="$style['buttons']">
@@ -74,11 +73,6 @@ const dueClass = computed(() => {
 }
 
 .difficulty-td {
-    width: 0;
-    white-space: nowrap !important;
-}
-
-.stability-td {
     width: 0;
     white-space: nowrap !important;
 }

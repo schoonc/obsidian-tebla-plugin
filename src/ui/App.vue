@@ -22,10 +22,6 @@
 							<button type="button" :class="$style['sort-link']" @click="store.sort('due')">Ascending</button>
 						</th>
 						<th dir="auto">
-							<div>Stability</div>
-							<button type="button" :class="$style['sort-link']" @click="store.sort('stability')">Unstable first</button>
-						</th>
-						<th dir="auto">
 							<div>Difficulty</div>
 							<button type="button" :class="$style['sort-link']" @click="store.sort('difficulty')">Difficult first</button>
 						</th>
@@ -36,7 +32,7 @@
 					<template v-if="store.state.items.length">
 						<TableRow :key="item.itemId" v-for="item of store.state.items" :item="item" />
 					</template>
-					<tr v-else><td colspan="5">No elements.</td></tr>
+					<tr v-else><td colspan="6">No elements.</td></tr>
 				</tbody>
 			</table>
 		</div>
