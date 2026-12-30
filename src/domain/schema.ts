@@ -35,6 +35,13 @@ export const FSRSParametersSchema = z.object({
 	relearningSteps: FSRSStepsSchema,
 })
 
+/* A single review, as required by Reschedule.replay() from 'ts-fsrs'. state is the card state before the review */
+export const ReviewHistoryEntrySchema = z.object({
+	rating: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
+	reviewTime: z.date(),
+	state: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]),
+})
+
 export const ItemIdSchema = z.uuidv4()
 
 export const FileMainContentItemSchema = z.object({
@@ -48,6 +55,7 @@ export const FileMainContentItemsSchema = z.array(FileMainContentItemSchema)
 export const FileJsonItemSchema = z.object({
 	itemId: ItemIdSchema,
 	card: FSRSCardSchema,
+	history: z.array(ReviewHistoryEntrySchema).default([]),
 })
 export const FileJsonSchema = z.object({
 	version: z.union([z.literal(CURRENT_FILE_STRUCTURE_VERSION), ...OLDER_FILE_STRUCTURE_VERSIONS.map(v=>z.literal(v))]),
@@ -60,6 +68,7 @@ export const ItemSchema = z.object({
 	question: z.string(),
 	answer: z.string(),
 	card: FSRSCardSchema,
+	history: z.array(ReviewHistoryEntrySchema).default([]),
 })
 
 export const StoreRawStateSchema = z.object({

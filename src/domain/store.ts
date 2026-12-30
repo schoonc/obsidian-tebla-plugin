@@ -110,7 +110,8 @@ export class Store extends EventEmitter<StoreEvents> {
 			itemId,
 			question,
 			answer,
-			card: scheduler.newCard({ cardId: itemId, now: this.curDate })
+			card: scheduler.newCard({ cardId: itemId, now: this.curDate }),
+			history: []
 		})
 		this.state.mainContentItemsOrder.push(itemId)
 	}
@@ -145,7 +146,9 @@ export class Store extends EventEmitter<StoreEvents> {
 		}
 		const now = new Date()
 		const scheduler = await this.schedulerPromise
+		const stateBeforeReview = item.card.state
 		const result = scheduler.review({ card: item.card, grade, now })
 		item.card = result.card
+		item.history.push({ rating: grade, reviewTime: now, state: stateBeforeReview })
 	}
 }

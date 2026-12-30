@@ -29,12 +29,21 @@ type V1FileJson = {
 	}
 }
 
-/* Review history is not stored, so the memory of learned cards cannot be replayed into FSRS-7.
+/* File format v2 (ts-fsrs 6.0.1): camelCase card fields, no review history */
+type V2FileJson = Omit<FileJson, 'version' | 'items'> & {
+	version: 2
+	items: ({ itemId: string; card: FileJson['items'][number]['card'] } & {
+		history?: FileJson['items'][number]['history']
+	})[]
+}
+
+/* v1 files recorded no reviews, so the memory of learned cards cannot be replayed into FSRS-7.
 It is reset to the new-card defaults (stability/stabilityFast/difficulty = 0), while dueAt,
-lastReviewAt, reps, lapses and state are preserved. */
-export const migrateV1FileJsonToV2 = (fileJson: V1FileJson): FileJson => {
+lastReviewAt, reps, lapses and state are preserved. Reviews made from v3 on are journaled in
+item.history, but they start after the memory was already lost. */
+export const migrateV1FileJsonToV2 = (fileJson: V1FileJson): V2FileJson => {
 	return {
-		version: CURRENT_FILE_STRUCTURE_VERSION,
+		version: 2,
 		fsrsParams: {
 			desiredRetention: fileJson.fsrsParams.request_retention,
 			maximumInterval: fileJson.fsrsParams.maximum_interval,
@@ -59,6 +68,19 @@ export const migrateV1FileJsonToV2 = (fileJson: V1FileJson): FileJson => {
 				scheduleStatus: item.card.state === 0 ? 'new' : item.card.state === 2 ? 'review' : 'learning',
 				cardId: item.itemId,
 			},
+		})),
+	}
+}
+
+/* v2 files stored no review history, so every card gets an empty journal to start accumulating one */
+export const migrateV2FileJsonToV3 = (fileJson: V2FileJson): FileJson => {
+	return {
+		...fileJson,
+		version: CURRENT_FILE_STRUCTURE_VERSION,
+		items: fileJson.items.map((item) => ({
+			/* the default comes first so that a journal already written into a v2 file survives */
+			history: [],
+			...item,
 		})),
 	}
 }

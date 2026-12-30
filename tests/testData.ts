@@ -2,7 +2,7 @@ import type { StoreRawState } from "../src/domain/schemaTypes"
 
 export const getTestState = (): StoreRawState => {
     return {
-      version: 2,
+      version: 3,
       mainContentItemsOrder: ['0f5e0d1c-7ce9-4783-baa3-c9534f279a03', '364d6de1-1b35-4472-8263-a5dbf5a7a383'],
       items: [
         {
@@ -22,7 +22,8 @@ export const getTestState = (): StoreRawState => {
             "state": 0,
             "scheduleStatus": "new",
             "cardId": '0f5e0d1c-7ce9-4783-baa3-c9534f279a03'
-          }
+          },
+          history: []
         },
         {
           itemId: '364d6de1-1b35-4472-8263-a5dbf5a7a383',
@@ -41,7 +42,8 @@ export const getTestState = (): StoreRawState => {
             "state": 0,
             "scheduleStatus": "new",
             "cardId": '364d6de1-1b35-4472-8263-a5dbf5a7a383'
-          }
+          },
+          history: []
         }
       ],
       "fsrsParams": {
@@ -81,7 +83,7 @@ some answer 2
 
 \`\`\`json
 {
-  "version": 2,
+  "version": 3,
   "fsrsParams": {
     "desiredRetention": 0.9,
     "maximumInterval": 36500,
@@ -111,7 +113,8 @@ some answer 2
         "state": 0,
         "scheduleStatus": "new",
         "cardId": "0f5e0d1c-7ce9-4783-baa3-c9534f279a03"
-      }
+      },
+      "history": []
     },
     {
       "itemId": "364d6de1-1b35-4472-8263-a5dbf5a7a383",
@@ -128,10 +131,18 @@ some answer 2
         "state": 0,
         "scheduleStatus": "new",
         "cardId": "364d6de1-1b35-4472-8263-a5dbf5a7a383"
-      }
+      },
+      "history": []
     }
   ]
 }\`\`\``
+}
+
+/* File format v2: the same content as getTestData(), but with no history field at all */
+export const getV2TestData = (): string => {
+  return getTestData()
+    .replace('"version": 3', '"version": 2')
+    .replace(/,\n\s*"history": \[\]/g, '')
 }
 
 /* File format v1 (ts-fsrs 5.x): the second item is a learned card */
@@ -231,7 +242,7 @@ some answer 2
 FSRS-7 new-card defaults, schedule data and statistics are preserved */
 export const getV1MigratedState = (): StoreRawState => {
     return {
-      version: 2,
+      version: 3,
       mainContentItemsOrder: ['0f5e0d1c-7ce9-4783-baa3-c9534f279a03', '364d6de1-1b35-4472-8263-a5dbf5a7a383'],
       items: [
         {
@@ -251,7 +262,8 @@ export const getV1MigratedState = (): StoreRawState => {
             "state": 0,
             "scheduleStatus": "new",
             "cardId": '0f5e0d1c-7ce9-4783-baa3-c9534f279a03'
-          }
+          },
+          history: []
         },
         {
           itemId: '364d6de1-1b35-4472-8263-a5dbf5a7a383',
@@ -270,7 +282,8 @@ export const getV1MigratedState = (): StoreRawState => {
             "state": 2,
             "scheduleStatus": "review",
             "cardId": '364d6de1-1b35-4472-8263-a5dbf5a7a383'
-          }
+          },
+          history: []
         }
       ],
       "fsrsParams": {

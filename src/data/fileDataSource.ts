@@ -1,5 +1,6 @@
 import { EventEmitter } from "eventemitter3"
-import { migrateV1FileJsonToV2 } from "../domain/migration"
+import { OLDER_FILE_STRUCTURE_VERSIONS } from "../domain/constants"
+import { migrateV1FileJsonToV2, migrateV2FileJsonToV3 } from "../domain/migration"
 import { StoreRawStateSchema } from "../domain/schema"
 import type { FileJson, FileJsonItem, StoreRawState } from "../domain/schemaTypes"
 import type { DataSource, DataSourceEvents } from "./interfaces"
@@ -35,8 +36,13 @@ export class FileDataSource extends EventEmitter<DataSourceEvents> implements Da
         const parsedJson = JSON.parse(jsonText, (key, value) => {
             return isIsoDateString(value) ? new Date(value) : value
         })
-        const migrated = parsedJson.version === 1
-        const fileJson: FileJson = migrated ? migrateV1FileJsonToV2(parsedJson) : parsedJson
+        const migrated = OLDER_FILE_STRUCTURE_VERSIONS.includes(parsedJson.version)
+        let fileJson: FileJson = parsedJson
+        if (parsedJson.version === 1) {
+            fileJson = migrateV2FileJsonToV3(migrateV1FileJsonToV2(parsedJson))
+        } else if (parsedJson.version === 2) {
+            fileJson = migrateV2FileJsonToV3(parsedJson)
+        }
     
         const storeRawState: StoreRawState = {
             ...fileJson,
@@ -89,7 +95,8 @@ ${itemsMap.get(itemId).answer}`
             fsrsParams: storeRawState.fsrsParams,
             items: storeRawState.items.map((item) => ({
                 itemId: item.itemId,
-                card: item.card
+                card: item.card,
+                history: item.history
             }))
         }
 

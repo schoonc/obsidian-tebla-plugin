@@ -132,7 +132,8 @@ describe('Store', () => {
           itemId: 'item1',
           question: 'Test question',
           answer: 'Test answer',
-          card: createTestCard()
+          card: createTestCard(),
+          history: []
         }],
         fsrsParams: {} as any
       }
@@ -155,6 +156,7 @@ describe('Store', () => {
         answer: 'Answer 1'
       })
       expect(store.state.items[0].card).toBeDefined()
+      expect(store.state.items[0].history).toEqual([])
       expect(store.state.mainContentItemsOrder).toContain('test-uuid')
     })
 
@@ -163,7 +165,8 @@ describe('Store', () => {
         itemId: 'existing',
         question: 'Existing',
         answer: 'Existing',
-        card: createTestCard()
+        card: createTestCard(),
+        history: []
       }]
 
       await store.addItem('New', 'New')
@@ -179,7 +182,8 @@ describe('Store', () => {
         itemId: 'test-id',
         question: 'Old question',
         answer: 'Old answer',
-        card: createTestCard()
+        card: createTestCard(),
+        history: []
       }]
     })
 
@@ -207,7 +211,8 @@ describe('Store', () => {
         itemId: 'test-id',
         question: 'Question',
         answer: 'Answer',
-        card: createTestCard()
+        card: createTestCard(),
+        history: []
       }
       store.state.items = [item]
 
@@ -228,7 +233,8 @@ describe('Store', () => {
         itemId: 'test-id',
         question: 'Question',
         answer: 'Answer',
-        card: createTestCard()
+        card: createTestCard(),
+        history: []
       }]
       store.state.mainContentItemsOrder = ['test-id']
     })
@@ -257,7 +263,8 @@ describe('Store', () => {
         itemId: 'test-id',
         question: 'Question',
         answer: 'Answer',
-        card: createTestCard()
+        card: createTestCard(),
+        history: []
       }]
     })
 
@@ -266,6 +273,36 @@ describe('Store', () => {
       await store.gradeItem('test-id', 3 as Grade)
 
       expect(store.state.items[0].card).not.toEqual(initialCard)
+    })
+
+    test('appends a review to the history', async () => {
+      await store.gradeItem('test-id', 3 as Grade)
+
+      expect(store.state.items[0].history).toEqual([{
+        rating: 3,
+        reviewTime: new Date('2024-01-01T12:00:00Z'),
+        state: 0
+      }])
+    })
+
+    test('records the card state before the review', async () => {
+      store.state.items[0].card = { ...createTestCard(), state: 2, scheduleStatus: 'review' }
+
+      await store.gradeItem('test-id', 1 as Grade)
+
+      expect(store.state.items[0].history).toHaveLength(1)
+      expect(store.state.items[0].history[0].state).toBe(2)
+      expect(store.state.items[0].card.state).not.toBe(2)
+    })
+
+    test('appends to the existing history in order', async () => {
+      await store.gradeItem('test-id', 3 as Grade)
+      vi.setSystemTime(new Date('2024-01-02T12:00:00Z'))
+      await store.gradeItem('test-id', 3 as Grade)
+
+      const history = store.state.items[0].history
+      expect(history).toHaveLength(2)
+      expect(history[1].reviewTime.getTime()).toBeGreaterThan(history[0].reviewTime.getTime())
     })
 
     test('emits noItem event when item not found', async () => {
@@ -285,19 +322,22 @@ describe('Store', () => {
           itemId: 'id1',
           question: 'Q1',
           answer: 'A1',
-          card: { ...createTestCard(), dueAt: new Date('2024-01-03') }
+          card: { ...createTestCard(), dueAt: new Date('2024-01-03') },
+          history: []
         },
         {
           itemId: 'id2',
           question: 'Q2',
           answer: 'A2',
-          card: { ...createTestCard(), dueAt: new Date('2024-01-01') }
+          card: { ...createTestCard(), dueAt: new Date('2024-01-01') },
+          history: []
         },
         {
           itemId: 'id3',
           question: 'Q3',
           answer: 'A3',
-          card: { ...createTestCard(), dueAt: new Date('2024-01-02') }
+          card: { ...createTestCard(), dueAt: new Date('2024-01-02') },
+          history: []
         }
       ]
 
